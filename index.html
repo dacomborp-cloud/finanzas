@@ -104,14 +104,6 @@
                     <span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-100 font-medium">Ordenado por fecha 📅</span>
                 </div>
 
-                <div class="flex items-center gap-2 w-full md:w-auto">
-                    <label class="text-xs font-semibold text-gray-500 whitespace-nowrap">Filtrar por:</label>
-                    <select id="filter-person" onchange="renderDebts()" class="border rounded-lg p-1.5 text-xs bg-gray-50 outline-none w-full md:w-48 font-medium text-gray-700 focus:ring-2 focus:ring-blue-500">
-                        <option value="">-- Todos --</option>
-                    </select>
-                    <button onclick="clearPersonFilter()" title="Limpiar filtro" class="text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2 py-1 rounded-lg transition-colors font-bold">✕</button>
-                </div>
-
                 <div class="flex gap-2">
                     <div class="text-xs font-medium bg-red-50 text-red-600 px-3 py-1 rounded-full border border-red-100">
                         Por Pagar: <span id="debt-total-summary" class="font-bold">0.00 $</span>
@@ -119,6 +111,29 @@
                     <div class="text-xs font-medium bg-green-50 text-green-600 px-3 py-1 rounded-full border border-green-100">
                         Por Cobrar: <span id="credit-total-summary" class="font-bold">0.00 $</span>
                     </div>
+                </div>
+            </div>
+
+            <!-- Filtros de Deudas -->
+            <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Persona / Entidad:</label>
+                    <select id="filter-person" onchange="renderDebts()" class="w-full border rounded-lg p-1.5 text-xs bg-white outline-none font-medium text-gray-700 focus:ring-2 focus:ring-blue-500">
+                        <option value="">-- Todos --</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Vencimiento Desde:</label>
+                    <input type="date" id="filter-date-from" onchange="renderDebts()" class="w-full border rounded-lg p-1.5 text-xs bg-white outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Vencimiento Hasta:</label>
+                    <input type="date" id="filter-date-to" onchange="renderDebts()" class="w-full border rounded-lg p-1.5 text-xs bg-white outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <button onclick="clearDebtFilters()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold p-2 rounded-lg transition-colors">
+                        Limpiar Filtros ✕
+                    </button>
                 </div>
             </div>
 
@@ -226,23 +241,53 @@
         <!-- Estados de Cuenta Mensuales -->
         <section class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 space-y-3">
             <h2 class="text-md font-semibold text-gray-700 flex items-center gap-2">
-                <span>📁</span> Estados de Cuenta Mensuales (Histórico)
+                <span>📁</span> Estados de Cuenta Mensuales (Histórico Detallado)
             </h2>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm text-gray-600">
                     <thead class="bg-gray-50 text-gray-700 uppercase text-xs">
                         <tr>
                             <th class="p-3">Mes / Período</th>
-                            <th class="p-3">Total Ingresos (Bs)</th>
-                            <th class="p-3">Total Egresos (Bs)</th>
+                            <th class="p-3">Ingresos (Bs)</th>
+                            <th class="p-3">Egresos (Bs)</th>
                             <th class="p-3">Resultado Neto</th>
-                            <th class="p-3 text-center">Acción</th>
+                            <th class="p-3 text-center">Validar / Acciones</th>
                         </tr>
                     </thead>
                     <tbody id="monthly-history" class="divide-y"></tbody>
                 </table>
             </div>
         </section>
+    </div>
+
+    <!-- Modal / Panel Desplegable para ver Movimientos de un Mes Cerrado -->
+    <div id="modal-report" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b pb-3">
+                <div>
+                    <h3 id="modal-title" class="text-lg font-bold text-gray-900">Detalle de Movimientos</h3>
+                    <p class="text-xs text-gray-500" id="modal-subtitle">Resumen validado del período</p>
+                </div>
+                <button onclick="closeReportModal()" class="text-gray-400 hover:text-gray-700 font-bold text-lg">✕</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-600">
+                    <thead class="bg-gray-50 text-gray-700 uppercase text-xs">
+                        <tr>
+                            <th class="p-2">Fecha</th>
+                            <th class="p-2">Tipo</th>
+                            <th class="p-2">Descripción</th>
+                            <th class="p-2">Monto Original</th>
+                            <th class="p-2">Equivalente (Bs)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modal-tx-list" class="divide-y"></tbody>
+                </table>
+            </div>
+            <div class="text-right pt-2">
+                <button onclick="closeReportModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg">Cerrar</button>
+            </div>
+        </div>
     </div>
 
     <!-- Calculadora Flotante -->
@@ -382,19 +427,17 @@
         document.getElementById('rate-bcv').value = savedRates.bcv;
         document.getElementById('rate-crypto').value = savedRates.crypto;
 
-        // GUARDAR SOLO LAS TASAS SIN RECALCULAR EL SALDO EN BS
         function saveRatesOnly() {
             const bcvVal = parseFloat(document.getElementById('rate-bcv').value) || 0;
             const cryptoVal = parseFloat(document.getElementById('rate-crypto').value) || 0;
             localStorage.setItem('ve_finances_rates', JSON.stringify({ bcv: bcvVal, crypto: cryptoVal }));
 
-            // Solo actualiza las tarjetas visuales de equivalencias en Dólares
             renderHeaderBalance();
             renderDebts();
             renderHistory();
         }
 
-        // SISTEMA DE CIERRE AUTOMÁTICO AL CAMBIAR DE MES
+        // CIERRE AUTOMÁTICO AL CAMBIAR DE MES (GUARDANDO COPIA EXACTA DE LOS MOVIMIENTOS)
         function checkAndAutoCloseMonth() {
             if (transactions.length === 0) return;
 
@@ -447,7 +490,8 @@
                     egresosVes: totalEgresosVes,
                     netoVes: totalIngresosVes - totalEgresosVes,
                     bcvRate: lastBcv,
-                    dateClosed: 'Automático ' + new Date().toLocaleDateString('es-VE')
+                    dateClosed: 'Automático ' + new Date().toLocaleDateString('es-VE'),
+                    savedTransactions: [...group.txs] // Se resguardan los movimientos aquí
                 });
             });
 
@@ -484,8 +528,10 @@
             });
         }
 
-        function clearPersonFilter() {
+        function clearDebtFilters() {
             document.getElementById('filter-person').value = '';
+            document.getElementById('filter-date-from').value = '';
+            document.getElementById('filter-date-to').value = '';
             renderDebts();
         }
 
@@ -506,10 +552,7 @@
             const bcv = parseFloat(document.getElementById('rate-bcv').value) || 1;
             const crypto = parseFloat(document.getElementById('rate-crypto').value) || 1;
 
-            // Muestra los Bolívares guardados sin alterarlos
             document.getElementById('total-ves').innerText = `${balanceVES.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.`;
-            
-            // Recalcula solo las equivalencias en Dólares según la tasa actual
             document.getElementById('total-usd-equiv').innerText = `${(balanceVES / bcv).toFixed(2)} $`;
             document.getElementById('equiv-bcv').innerText = `${(balanceVES / bcv).toFixed(2)} $`;
             document.getElementById('equiv-crypto').innerText = `${(balanceVES / crypto).toFixed(2)} $`;
@@ -526,7 +569,6 @@
             const now = new Date();
             const amountVes = currency === 'USD' ? amount * bcvRate : amount;
 
-            // Actualizar el pozo acumulado de Bolívares
             if (type === 'ingreso') {
                 balanceVES += amountVes;
             } else {
@@ -609,11 +651,9 @@
                     const amountVes = d.currency === 'USD' ? d.amount * bcvRate : d.amount;
 
                     if (willBePaid) {
-                        // Al marcar como cobrada/pagada, afecta el saldo en Bs. de forma definitiva
                         if (d.type === 'por_cobrar') balanceVES += amountVes;
                         else balanceVES -= amountVes;
                     } else {
-                        // Al revertir a pendiente, revierte el monto
                         if (d.type === 'por_cobrar') balanceVES -= (d.paidVes || amountVes);
                         else balanceVES += (d.paidVes || amountVes);
                     }
@@ -640,7 +680,6 @@
         function deleteTransaction(id) {
             const tx = transactions.find(t => t.id === id);
             if (tx) {
-                // Devolver o restar los Bolívares originales al borrar la transacción
                 if (tx.type === 'ingreso') {
                     balanceVES -= tx.amountVes;
                 } else {
@@ -661,7 +700,7 @@
             const monthName = now.toLocaleDateString('es-VE', { month: 'long', year: 'numeric' });
             const monthTitle = monthName.charAt(0).toUpperCase() + monthName.slice(1);
 
-            if (!confirm(`¿Deseas realizar un cierre manual del mes actual ("${monthTitle}")?\n\nSe consolidará en los Estados de Cuenta y el historial diario volverá a cero.`)) {
+            if (!confirm(`¿Deseas realizar un cierre manual del mes actual ("${monthTitle}")?\n\nSe consolidará en los Estados de Cuenta guardando el detalle de cada transacción.`)) {
                 return;
             }
 
@@ -685,7 +724,8 @@
                 egresosVes: totalEgresosVes,
                 netoVes: totalIngresosVes - totalEgresosVes,
                 bcvRate: bcv,
-                dateClosed: new Date().toLocaleDateString('es-VE')
+                dateClosed: new Date().toLocaleDateString('es-VE'),
+                savedTransactions: [...transactions] // Resguardo de transacciones
             });
 
             transactions = [];
@@ -698,6 +738,43 @@
                 monthlyReports = monthlyReports.filter(m => m.id !== id);
                 saveAndRender();
             }
+        }
+
+        // FUNCIONES PARA ABRIR Y VER EL MODAL CON EL DETALLE DE MOVIMIENTOS
+        function viewReportDetails(reportId) {
+            const report = monthlyReports.find(m => m.id === reportId);
+            if (!report) return;
+
+            document.getElementById('modal-title').innerText = `Período: ${report.period}`;
+            document.getElementById('modal-subtitle').innerText = `Cerrado el ${report.dateClosed} — Tasa BCV usada: ${report.bcvRate} Bs/$`;
+
+            const tbody = document.getElementById('modal-tx-list');
+            tbody.innerHTML = '';
+
+            if (!report.savedTransactions || report.savedTransactions.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400">No hay movimientos detallados guardados para este período antiguo.</td></tr>`;
+            } else {
+                report.savedTransactions.forEach(t => {
+                    const row = document.createElement('tr');
+                    const isIngreso = t.type === 'ingreso';
+                    const dateDisplay = t.dateStr || new Date(t.timestamp || t.id).toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit' });
+
+                    row.innerHTML = `
+                        <td class="p-2 text-xs text-gray-500">${dateDisplay}</td>
+                        <td class="p-2"><span class="px-2 py-0.5 text-xs rounded ${isIngreso ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${t.type.toUpperCase()}</span></td>
+                        <td class="p-2 font-medium text-gray-800">${t.desc}</td>
+                        <td class="p-2 font-semibold ${isIngreso ? 'text-green-600' : 'text-red-600'}">${isIngreso ? '+' : '-'}${t.amount.toFixed(2)} ${t.currency === 'USD' ? '$' : 'Bs.'}</td>
+                        <td class="p-2 text-xs text-gray-500">${t.amountVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            document.getElementById('modal-report').classList.remove('hidden');
+        }
+
+        function closeReportModal() {
+            document.getElementById('modal-report').classList.add('hidden');
         }
 
         function clearData() {
@@ -714,13 +791,19 @@
         function renderDebts() {
             const tbody = document.getElementById('debt-history');
             const bcv = parseFloat(document.getElementById('rate-bcv').value) || 1;
+            
             const selectedPerson = document.getElementById('filter-person').value;
+            const dateFrom = document.getElementById('filter-date-from').value;
+            const dateTo = document.getElementById('filter-date-to').value;
+
             tbody.innerHTML = '';
 
-            let filteredDebts = debts;
-            if (selectedPerson) {
-                filteredDebts = debts.filter(d => d.person.trim().toLowerCase() === selectedPerson.toLowerCase());
-            }
+            let filteredDebts = debts.filter(d => {
+                let matchPerson = !selectedPerson || d.person.trim().toLowerCase() === selectedPerson.toLowerCase();
+                let matchFrom = !dateFrom || d.dueDate >= dateFrom;
+                let matchTo = !dateTo || d.dueDate <= dateTo;
+                return matchPerson && matchFrom && matchTo;
+            });
 
             let pendingDebtUsd = 0;
             let pendingCreditUsd = 0;
@@ -738,7 +821,7 @@
             document.getElementById('credit-total-summary').innerText = `${pendingCreditUsd.toFixed(2)} $`;
 
             if(filteredDebts.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-400">No hay cuentas para mostrar ${selectedPerson ? 'de esta persona' : ''}.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-400">No hay cuentas que coincidan con los filtros seleccionados.</td></tr>`;
                 return;
             }
 
@@ -851,11 +934,16 @@
                 const isPositive = m.netoVes >= 0;
 
                 row.innerHTML = `
-                    <td class="p-3 font-bold text-gray-800">${m.period} <br><span class="text-xs font-normal text-gray-400">${m.dateClosed} (Tasa: ${m.bcvRate} Bs/$)</span></td>
+                    <td class="p-3 font-bold text-gray-800">${m.period} <br><span class="text-xs font-normal text-gray-400">${m.dateClosed}</span></td>
                     <td class="p-3 text-green-600 font-semibold">+${m.ingresosVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.</td>
                     <td class="p-3 text-red-600 font-semibold">-${m.egresosVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.</td>
-                    <td class="p-3 font-bold ${isPositive ? 'text-green-700' : 'text-red-700'}">${isPositive ? '+' : ''}${m.netoVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs. <br><span class="text-xs font-normal text-gray-500">($${(m.netoVes / m.bcvRate).toFixed(2)})</span></td>
-                    <td class="p-3 text-center"><button onclick="deleteMonthlyReport(${m.id})" title="Eliminar Cierre" class="text-red-500 hover:text-red-700 font-bold">✕</button></td>
+                    <td class="p-3 font-bold ${isPositive ? 'text-green-700' : 'text-red-700'}">${isPositive ? '+' : ''}${m.netoVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.</td>
+                    <td class="p-3 text-center">
+                        <div class="flex items-center justify-center gap-2">
+                            <button onclick="viewReportDetails(${m.id})" class="bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-bold px-2.5 py-1 rounded-lg border border-blue-200 transition-colors">Ver Movimientos 👁️</button>
+                            <button onclick="deleteMonthlyReport(${m.id})" title="Eliminar Cierre" class="text-red-500 hover:text-red-700 font-bold">✕</button>
+                        </div>
+                    </td>
                 `;
                 tbody.appendChild(row);
             });
