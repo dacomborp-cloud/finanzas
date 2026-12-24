@@ -96,6 +96,24 @@
             </div>
         </section>
 
+        <!-- Panel de Cuentas / Bancos -->
+        <section class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 space-y-4">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                <div>
+                    <h2 class="text-md font-semibold text-gray-700">Cuentas y Bancos Desglosados 🏦</h2>
+                    <p class="text-xs text-gray-500">La suma de tus cuentas mantiene el saldo consolidado en Bs.</p>
+                </div>
+                <form onsubmit="addAccount(event)" class="flex gap-2 w-full sm:w-auto">
+                    <input type="text" id="new-account-name" placeholder="Ej. Banesco, Mercantil..." required
+                        class="border rounded-lg px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-48">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg whitespace-nowrap">
+                        + Cuenta
+                    </button>
+                </form>
+            </div>
+            <div id="accounts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </section>
+
         <!-- Control de Deudas y Cuentas por Cobrar -->
         <section class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 space-y-4">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
@@ -190,11 +208,12 @@
         <!-- Formulario Ingresos / Egresos -->
         <section class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
             <h2 class="text-md font-semibold mb-3 text-gray-700">3. Registrar Movimiento Diario</h2>
-            <form id="tx-form" class="grid grid-cols-1 sm:grid-cols-5 gap-3" onsubmit="addTransaction(event)">
+            <form id="tx-form" class="grid grid-cols-1 sm:grid-cols-6 gap-3" onsubmit="addTransaction(event)">
                 <select id="tx-type" class="border rounded-lg p-2 text-sm bg-gray-50 outline-none">
                     <option value="ingreso">➕ Ingreso</option>
                     <option value="egreso">➖ Egreso</option>
                 </select>
+                <select id="tx-account" class="border rounded-lg p-2 text-sm bg-gray-50 outline-none font-medium" title="Cuenta origen o destino"></select>
                 <select id="tx-currency" class="border rounded-lg p-2 text-sm bg-gray-50 outline-none">
                     <option value="VES">Bolívares (Bs)</option>
                     <option value="USD">Dólares ($)</option>
@@ -227,6 +246,7 @@
                         <tr>
                             <th class="p-3">Fecha</th>
                             <th class="p-3">Tipo</th>
+                            <th class="p-3">Cuenta</th>
                             <th class="p-3">Descripción</th>
                             <th class="p-3">Monto Original</th>
                             <th class="p-3">Monto Equivalente</th>
@@ -391,10 +411,8 @@
                 }
             ]
         };
-        const stringManifest = JSON.stringify(myManifest);
-        const blob = new Blob([stringManifest], {type: 'application/json'});
-        const manifestURL = URL.createObjectURL(blob);
-        document.querySelector('#manifest-placeholder').setAttribute('href', manifestURL);
+        const blob = new Blob([JSON.stringify(myManifest)], {type: 'application/json'});
+        document.querySelector('#manifest-placeholder').setAttribute('href', URL.createObjectURL(blob));
 
         let deferredPrompt;
         window.addEventListener('beforeinstallprompt', (e) => {
@@ -422,10 +440,53 @@
         let debts = JSON.parse(localStorage.getItem('ve_finances_debts')) || [];
         let monthlyReports = JSON.parse(localStorage.getItem('ve_finances_monthly')) || [];
         let balanceVES = parseFloat(localStorage.getItem('ve_finances_balance_ves')) || 0;
+        let accounts = JSON.parse(localStorage.getItem('ve_finances_accounts')) || [
+            { id: 'general', name: 'Caja / Efectivo', balanceVes: balanceVES }
+        ];
 
         let savedRates = JSON.parse(localStorage.getItem('ve_finances_rates')) || { bcv: 873.87, crypto: 1004.93 };
         document.getElementById('rate-bcv').value = savedRates.bcv;
         document.getElementById('rate-crypto').value = savedRates.crypto;
+
+        function syncBalanceFromAccounts() {
+            balanceVES = accounts.reduce((sum, acc) => sum + (parseFloat(acc.balanceVes) || 0), 0);
+        }
+
+        function getAccountName(accId) {
+            const acc = accounts.find(a => a.id === accId);
+            return acc ? acc.name : 'Caja / Efectivo';
+        }
+
+        function addAccount(e) {
+            e.preventDefault();
+            const input = document.getElementById('new-account-name');
+            const name = input.value.trim();
+            if (!name) return;
+
+            accounts.push({
+                id: 'acc_' + Date.now(),
+                name,
+                balanceVes: 0
+            });
+            input.value = '';
+            saveAndRender();
+        }
+
+        function deleteAccount(accId) {
+            if (accounts.length <= 1) {
+                alert("Debes mantener al menos una cuenta.");
+                return;
+            }
+            const acc = accounts.find(a => a.id === accId);
+            if (!acc) return;
+            if (Math.abs(acc.balanceVes) > 0.01 && !confirm(`"${acc.name}" tiene saldo. ¿Mover su saldo a "${accounts[0].name}" y eliminarla?`)) {
+                return;
+            }
+            const fallback = accounts.find(a => a.id !== accId);
+            fallback.balanceVes += acc.balanceVes;
+            accounts = accounts.filter(a => a.id !== accId);
+            saveAndRender();
+        }
 
         function saveRatesOnly() {
             const bcvVal = parseFloat(document.getElementById('rate-bcv').value) || 0;
@@ -433,11 +494,11 @@
             localStorage.setItem('ve_finances_rates', JSON.stringify({ bcv: bcvVal, crypto: cryptoVal }));
 
             renderHeaderBalance();
+            renderAccounts();
             renderDebts();
             renderHistory();
         }
 
-        // CIERRE AUTOMÁTICO AL CAMBIAR DE MES (GUARDANDO COPIA EXACTA DE LOS MOVIMIENTOS)
         function checkAndAutoCloseMonth() {
             if (transactions.length === 0) return;
 
@@ -474,11 +535,8 @@
 
                 group.txs.forEach(t => {
                     let valVes = t.amountVes;
-                    if (t.type === 'ingreso') {
-                        totalIngresosVes += valVes;
-                    } else {
-                        totalEgresosVes += valVes;
-                    }
+                    if (t.type === 'ingreso') totalIngresosVes += valVes;
+                    else totalEgresosVes += valVes;
                 });
 
                 const lastBcv = parseFloat(document.getElementById('rate-bcv').value) || 1;
@@ -491,7 +549,7 @@
                     netoVes: totalIngresosVes - totalEgresosVes,
                     bcvRate: lastBcv,
                     dateClosed: 'Automático ' + new Date().toLocaleDateString('es-VE'),
-                    savedTransactions: [...group.txs] // Se resguardan los movimientos aquí
+                    savedTransactions: [...group.txs]
                 });
             });
 
@@ -515,7 +573,6 @@
         function updatePersonFilterOptions() {
             const filterSelect = document.getElementById('filter-person');
             const currentSelected = filterSelect.value;
-            
             const persons = [...new Set(debts.map(d => d.person.trim()))].sort();
             
             filterSelect.innerHTML = '<option value="">-- Todos --</option>';
@@ -528,6 +585,19 @@
             });
         }
 
+        function updateAccountSelectOptions() {
+            const select = document.getElementById('tx-account');
+            const currentVal = select.value;
+            select.innerHTML = '';
+            accounts.forEach(acc => {
+                const opt = document.createElement('option');
+                opt.value = acc.id;
+                opt.innerText = acc.name;
+                if (acc.id === currentVal) opt.selected = true;
+                select.appendChild(opt);
+            });
+        }
+
         function clearDebtFilters() {
             document.getElementById('filter-person').value = '';
             document.getElementById('filter-date-from').value = '';
@@ -536,13 +606,17 @@
         }
 
         function saveAndRender() {
+            syncBalanceFromAccounts();
             localStorage.setItem('ve_finances_txs', JSON.stringify(transactions));
             localStorage.setItem('ve_finances_debts', JSON.stringify(debts));
             localStorage.setItem('ve_finances_monthly', JSON.stringify(monthlyReports));
+            localStorage.setItem('ve_finances_accounts', JSON.stringify(accounts));
             localStorage.setItem('ve_finances_balance_ves', balanceVES.toString());
 
+            updateAccountSelectOptions();
             updatePersonFilterOptions();
             renderHeaderBalance();
+            renderAccounts();
             renderHistory();
             renderDebts();
             renderMonthlyReports();
@@ -558,9 +632,32 @@
             document.getElementById('equiv-crypto').innerText = `${(balanceVES / crypto).toFixed(2)} $`;
         }
 
+        function renderAccounts() {
+            const grid = document.getElementById('accounts-grid');
+            const bcv = parseFloat(document.getElementById('rate-bcv').value) || 1;
+            grid.innerHTML = '';
+
+            accounts.forEach(acc => {
+                const card = document.createElement('div');
+                card.className = 'border border-gray-200 rounded-xl p-4 bg-gray-50 flex flex-col justify-between gap-2';
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <span class="font-bold text-gray-800 text-sm">${acc.name}</span>
+                        ${accounts.length > 1 ? `<button onclick="deleteAccount('${acc.id}')" class="text-xs text-gray-400 hover:text-red-600 font-bold" title="Eliminar cuenta">✕</button>` : ''}
+                    </div>
+                    <div class="text-xl font-extrabold ${acc.balanceVes >= 0 ? 'text-blue-700' : 'text-red-600'}">
+                        ${acc.balanceVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.
+                    </div>
+                    <div class="text-xs text-gray-500">Ref. BCV: ${(acc.balanceVes / bcv).toFixed(2)} $</div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
         function addTransaction(e) {
             e.preventDefault();
             const type = document.getElementById('tx-type').value;
+            const accountId = document.getElementById('tx-account').value || accounts[0].id;
             const currency = document.getElementById('tx-currency').value;
             const amount = parseFloat(document.getElementById('tx-amount').value);
             const desc = document.getElementById('tx-desc').value;
@@ -568,18 +665,16 @@
 
             const now = new Date();
             const amountVes = currency === 'USD' ? amount * bcvRate : amount;
+            const acc = accounts.find(a => a.id === accountId) || accounts[0];
 
-            if (type === 'ingreso') {
-                balanceVES += amountVes;
-            } else {
-                balanceVES -= amountVes;
-            }
+            acc.balanceVes += (type === 'ingreso' ? amountVes : -amountVes);
 
             transactions.push({ 
                 id: now.getTime(), 
                 timestamp: now.getTime(),
                 dateStr: now.toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit' }),
                 type, 
+                accountId: acc.id,
                 currency, 
                 amount,
                 amountVes,
@@ -644,28 +739,68 @@
 
         function toggleDebtStatus(id) {
             const bcvRate = parseFloat(document.getElementById('rate-bcv').value) || 1;
+            const now = new Date();
+            const defaultAcc = accounts[0];
             
             debts = debts.map(d => {
-                if (d.id === id) {
-                    const willBePaid = d.status === 'pendiente';
-                    const amountVes = d.currency === 'USD' ? d.amount * bcvRate : d.amount;
+                if (d.id !== id) return d;
 
-                    if (willBePaid) {
-                        if (d.type === 'por_cobrar') balanceVES += amountVes;
-                        else balanceVES -= amountVes;
+                const willBePaid = d.status === 'pendiente';
+                const txType = d.type === 'por_cobrar' ? 'ingreso' : 'egreso';
+
+                if (willBePaid) {
+                    const amountVes = d.currency === 'USD' ? d.amount * bcvRate : d.amount;
+                    const txId = now.getTime() + Math.floor(Math.random() * 1000);
+                    const targetAcc = accounts.find(a => a.id === (d.accountId || defaultAcc.id)) || defaultAcc;
+
+                    targetAcc.balanceVes += (txType === 'ingreso' ? amountVes : -amountVes);
+
+                    transactions.push({
+                        id: txId,
+                        timestamp: now.getTime(),
+                        dateStr: now.toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit' }),
+                        type: txType,
+                        accountId: targetAcc.id,
+                        currency: d.currency,
+                        amount: d.amount,
+                        amountVes,
+                        rateBCV: bcvRate,
+                        desc: `${d.type === 'por_cobrar' ? 'Cobro' : 'Pago'}: ${d.person} - ${d.desc}`,
+                        linkedDebtId: d.id
+                    });
+
+                    return {
+                        ...d,
+                        status: 'pagado',
+                        paidRate: bcvRate,
+                        paidVes: amountVes,
+                        linkedTxId: txId,
+                        accountId: targetAcc.id
+                    };
+                } else {
+                    const linkedTxIndex = transactions.findIndex(
+                        t => t.linkedDebtId === d.id || (d.linkedTxId && t.id === d.linkedTxId)
+                    );
+
+                    if (linkedTxIndex !== -1) {
+                        const linkedTx = transactions[linkedTxIndex];
+                        const targetAcc = accounts.find(a => a.id === linkedTx.accountId) || defaultAcc;
+                        targetAcc.balanceVes += (linkedTx.type === 'ingreso' ? -linkedTx.amountVes : linkedTx.amountVes);
+                        transactions.splice(linkedTxIndex, 1);
                     } else {
-                        if (d.type === 'por_cobrar') balanceVES -= (d.paidVes || amountVes);
-                        else balanceVES += (d.paidVes || amountVes);
+                        const fallbackVes = d.paidVes || (d.currency === 'USD' ? d.amount * (d.paidRate || bcvRate) : d.amount);
+                        const targetAcc = accounts.find(a => a.id === (d.accountId || defaultAcc.id)) || defaultAcc;
+                        targetAcc.balanceVes += (txType === 'ingreso' ? -fallbackVes : fallbackVes);
                     }
 
-                    return { 
-                        ...d, 
-                        status: willBePaid ? 'pagado' : 'pendiente', 
-                        paidRate: willBePaid ? bcvRate : null,
-                        paidVes: willBePaid ? amountVes : null
+                    return {
+                        ...d,
+                        status: 'pendiente',
+                        paidRate: null,
+                        paidVes: null,
+                        linkedTxId: null
                     };
                 }
-                return d;
             });
 
             saveAndRender();
@@ -680,11 +815,8 @@
         function deleteTransaction(id) {
             const tx = transactions.find(t => t.id === id);
             if (tx) {
-                if (tx.type === 'ingreso') {
-                    balanceVES -= tx.amountVes;
-                } else {
-                    balanceVES += tx.amountVes;
-                }
+                const targetAcc = accounts.find(a => a.id === tx.accountId) || accounts[0];
+                targetAcc.balanceVes += (tx.type === 'ingreso' ? -tx.amountVes : tx.amountVes);
             }
             transactions = transactions.filter(t => t.id !== id);
             saveAndRender();
@@ -709,12 +841,8 @@
             let totalEgresosVes = 0;
 
             transactions.forEach(t => {
-                let valVes = t.amountVes;
-                if (t.type === 'ingreso') {
-                    totalIngresosVes += valVes;
-                } else {
-                    totalEgresosVes += valVes;
-                }
+                if (t.type === 'ingreso') totalIngresosVes += t.amountVes;
+                else totalEgresosVes += t.amountVes;
             });
 
             monthlyReports.unshift({
@@ -725,7 +853,7 @@
                 netoVes: totalIngresosVes - totalEgresosVes,
                 bcvRate: bcv,
                 dateClosed: new Date().toLocaleDateString('es-VE'),
-                savedTransactions: [...transactions] // Resguardo de transacciones
+                savedTransactions: [...transactions]
             });
 
             transactions = [];
@@ -740,7 +868,6 @@
             }
         }
 
-        // FUNCIONES PARA ABRIR Y VER EL MODAL CON EL DETALLE DE MOVIMIENTOS
         function viewReportDetails(reportId) {
             const report = monthlyReports.find(m => m.id === reportId);
             if (!report) return;
@@ -778,10 +905,11 @@
         }
 
         function clearData() {
-            if(confirm("¿Seguro que deseas borrar todos los registros, saldo consolidado, deudas e historial de cierres?")) {
+            if(confirm("¿Seguro que deseas borrar todos los registros, cuentas, saldo consolidado, deudas e historial de cierres?")) {
                 transactions = [];
                 debts = [];
                 monthlyReports = [];
+                accounts = [{ id: 'general', name: 'Caja / Efectivo', balanceVes: 0 }];
                 balanceVES = 0;
                 resetDebtForm();
                 saveAndRender();
@@ -810,11 +938,8 @@
 
             filteredDebts.filter(d => d.status === 'pendiente').forEach(d => {
                 let amtUsd = d.currency === 'USD' ? d.amount : d.amount / bcv;
-                if (d.type === 'por_pagar') {
-                    pendingDebtUsd += amtUsd;
-                } else {
-                    pendingCreditUsd += amtUsd;
-                }
+                if (d.type === 'por_pagar') pendingDebtUsd += amtUsd;
+                else pendingCreditUsd += amtUsd;
             });
 
             document.getElementById('debt-total-summary').innerText = `${pendingDebtUsd.toFixed(2)} $`;
@@ -826,9 +951,7 @@
             }
 
             filteredDebts.sort((a, b) => {
-                if (a.status !== b.status) {
-                    return a.status === 'pendiente' ? -1 : 1;
-                }
+                if (a.status !== b.status) return a.status === 'pendiente' ? -1 : 1;
                 return new Date(a.dueDate) - new Date(b.dueDate);
             });
 
@@ -843,27 +966,22 @@
                     ? `${(d.amount * bcv).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.` 
                     : `${(d.amount / bcv).toFixed(2)} $`;
 
-                let statusButtonClass = '';
-                let statusButtonText = '';
+                let statusButtonClass = isPaid
+                    ? 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                    : isPorPagar
+                        ? 'bg-red-100 text-red-800 hover:bg-red-200'
+                        : 'bg-green-100 text-green-800 hover:bg-green-200';
 
-                if (isPaid) {
-                    statusButtonClass = 'bg-gray-200 text-gray-700 hover:bg-gray-300';
-                    statusButtonText = '✓ COBRADO / PAGADO';
-                } else if (isPorPagar) {
-                    statusButtonClass = 'bg-red-100 text-red-800 hover:bg-red-200';
-                    statusButtonText = '⏳ PENDIENTE POR PAGAR';
-                } else {
-                    statusButtonClass = 'bg-green-100 text-green-800 hover:bg-green-200';
-                    statusButtonText = '⏳ PENDIENTE POR COBRAR';
-                }
+                let statusButtonText = isPaid
+                    ? '✓ COBRADO / PAGADO'
+                    : isPorPagar
+                        ? '⏳ PENDIENTE POR PAGAR'
+                        : '⏳ PENDIENTE POR COBRAR';
 
                 let dateStyleClass = 'text-gray-700 font-medium';
                 if (!isPaid) {
-                    if (d.dueDate < todayStr) {
-                        dateStyleClass = 'text-red-600 font-bold bg-red-50 px-1.5 py-0.5 rounded';
-                    } else if (d.dueDate === todayStr) {
-                        dateStyleClass = 'text-orange-600 font-bold bg-orange-50 px-1.5 py-0.5 rounded';
-                    }
+                    if (d.dueDate < todayStr) dateStyleClass = 'text-red-600 font-bold bg-red-50 px-1.5 py-0.5 rounded';
+                    else if (d.dueDate === todayStr) dateStyleClass = 'text-orange-600 font-bold bg-orange-50 px-1.5 py-0.5 rounded';
                 }
 
                 row.className = isPaid ? 'opacity-50 bg-gray-50' : '';
@@ -895,7 +1013,7 @@
             tbody.innerHTML = '';
 
             if(transactions.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-400">No hay movimientos registrados en este mes actual.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-400">No hay movimientos registrados en este mes actual.</td></tr>`;
                 return;
             }
 
@@ -911,6 +1029,7 @@
                 row.innerHTML = `
                     <td class="p-3 text-xs text-gray-500 font-medium">${dateDisplay}</td>
                     <td class="p-3"><span class="px-2 py-1 text-xs rounded ${isIngreso ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${t.type.toUpperCase()}</span></td>
+                    <td class="p-3 text-xs font-medium text-gray-700">${getAccountName(t.accountId)}</td>
                     <td class="p-3 font-medium text-gray-800">${t.desc}</td>
                     <td class="p-3 font-semibold ${isIngreso ? 'text-green-600' : 'text-red-600'}">${isIngreso ? '+' : '-'}${t.amount.toFixed(2)} ${t.currency === 'USD' ? '$' : 'Bs.'}</td>
                     <td class="p-3 text-xs text-gray-500">${equivText}</td>
