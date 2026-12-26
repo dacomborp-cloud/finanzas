@@ -3,45 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Control Financiero VE 🇻🇪</title>
+    <title>Control de Ventas y Facturación 🇻🇪</title>
     
     <!-- Configuración PWA / Acceso Directo Móvil -->
-    <meta name="theme-color" content="#2563eb">
+    <meta name="theme-color" content="#16a34a">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Finanzas VE">
-    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2953/2953361.png">
+    <meta name="apple-mobile-web-app-title" content="Ventas VE">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3135/3135706.png">
     
     <!-- Web Manifest dinámico -->
     <link rel="manifest" id="manifest-placeholder">
 
     <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        .opt-por-pagar {
-            color: #dc2626 !important;
-            font-weight: 600;
-        }
-        .opt-por-cobrar {
-            color: #16a34a !important;
-            font-weight: 600;
-        }
-    </style>
 </head>
 <body class="bg-gray-100 min-h-screen text-gray-800 p-4 sm:p-6 pb-24 relative">
 
-    <div class="max-w-5xl mx-auto space-y-6">
+    <div class="max-w-4xl mx-auto space-y-6">
         
         <!-- Banner para instalar PWA -->
-        <div id="install-banner" class="hidden bg-blue-50 border border-blue-200 p-3 rounded-xl flex items-center justify-between shadow-sm">
+        <div id="install-banner" class="hidden bg-green-50 border border-green-200 p-3 rounded-xl flex items-center justify-between shadow-sm">
             <div class="flex items-center space-x-3">
-                <span class="text-2xl">📲</span>
+                <span class="text-2xl">📱</span>
                 <div>
-                    <h4 class="text-sm font-bold text-blue-900">Instalar App en el teléfono</h4>
-                    <p class="text-xs text-blue-700">Agrégala a tu pantalla de inicio para usarla rápido.</p>
+                    <h4 class="text-sm font-bold text-green-900">Instalar App de Facturación</h4>
+                    <p class="text-xs text-green-700">Agrégala a tu pantalla de inicio para registrar ventas rápido.</p>
                 </div>
             </div>
-            <button id="btn-install" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm">
+            <button id="btn-install" class="bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm">
                 Instalar
             </button>
         </div>
@@ -49,363 +39,93 @@
         <!-- Encabezado -->
         <header class="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-gray-200">
             <div>
-                <h1 class="text-xl font-bold text-gray-900">Gestor Financiero Multidivisa 🇻🇪</h1>
+                <h1 class="text-xl font-bold text-gray-900">Módulo de Ventas Rápidas 🧾</h1>
                 <p class="text-xs text-gray-500" id="current-date"></p>
             </div>
-            <button onclick="clearData()" class="text-xs text-red-500 hover:underline">Reiniciar Todo</button>
+            <button onclick="clearSalesData()" class="text-xs text-red-500 hover:underline">Reiniciar Ventas</button>
         </header>
 
-        <!-- Configuración de Tasas -->
-        <section class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
-            <h2 class="text-md font-semibold mb-3 text-gray-700">1. Tasas de Cambio (Bs. / USD)</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-xs font-medium text-gray-600 mb-1">Tasa BCV (Oficial)</label>
-                    <input type="number" id="rate-bcv" step="0.01" value="873.87" oninput="saveRatesOnly()" 
-                        class="w-full border rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none font-semibold">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-gray-600 mb-1">Tasa Binance / USDT</label>
-                    <input type="number" id="rate-crypto" step="0.01" value="1004.93" oninput="saveRatesOnly()" 
-                        class="w-full border rounded-lg p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none font-semibold">
-                </div>
+        <!-- Configuración de Tasa del Día -->
+        <section class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-gray-700">Tasa BCV del Día (Bs / $):</h2>
+            <input type="number" id="sale-rate-bcv" step="0.01" value="873.87" oninput="saveRateAndRender()" 
+                class="w-32 border rounded-lg p-2 text-sm text-center focus:ring-2 focus:ring-green-500 outline-none font-bold bg-gray-50">
+        </section>
+
+        <!-- Resumen de Ventas del Día -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-green-600 text-white p-5 rounded-xl shadow-md space-y-2">
+                <span class="text-xs uppercase tracking-wider opacity-80">Total Ventas en Bolívares (Hoy / Acumulado)</span>
+                <div class="text-3xl font-extrabold" id="sales-total-ves">0.00 Bs.</div>
+            </div>
+            <div class="bg-emerald-700 text-white p-5 rounded-xl shadow-md space-y-2">
+                <span class="text-xs uppercase tracking-wider opacity-80">Equivalente Total en Dólares ($)</span>
+                <div class="text-3xl font-extrabold" id="sales-total-usd">0.00 $</div>
             </div>
         </section>
 
-        <!-- Resumen de Balance -->
-        <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="bg-blue-600 text-white p-5 rounded-xl shadow-md space-y-3">
-                <span class="text-xs uppercase tracking-wider opacity-80">Saldo Total Consolidado</span>
-                <div class="text-3xl font-extrabold" id="total-ves">0.00 Bs.</div>
-                <div class="text-sm opacity-90 border-t border-blue-400/40 pt-2 flex justify-between">
-                    <span>Equivalente Total USD (BCV):</span>
-                    <span id="total-usd-equiv" class="font-bold">0.00 $</span>
-                </div>
-            </div>
-
-            <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 space-y-2">
-                <h3 class="text-xs font-bold text-gray-500 uppercase">Equivalencia del saldo según tasa:</h3>
-                <div class="flex justify-between items-center text-sm py-2 border-b">
-                    <span class="text-gray-600">Oficial (BCV):</span>
-                    <span class="font-semibold text-gray-900" id="equiv-bcv">0.00 $</span>
-                </div>
-                <div class="flex justify-between items-center text-sm py-2">
-                    <span class="text-gray-600">Crypto (USDT Binance):</span>
-                    <span class="font-semibold text-gray-900" id="equiv-crypto">0.00 $</span>
-                </div>
-            </div>
-        </section>
-
-        <!-- Panel de Cuentas / Bancos -->
-        <section class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 space-y-4">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                <div>
-                    <h2 class="text-md font-semibold text-gray-700">Cuentas y Bancos Desglosados 🏦</h2>
-                    <p class="text-xs text-gray-500">La suma de tus cuentas mantiene el saldo consolidado en Bs.</p>
-                </div>
-                <form onsubmit="addAccount(event)" class="flex gap-2 w-full sm:w-auto">
-                    <input type="text" id="new-account-name" placeholder="Ej. Banesco, Mercantil..." required
-                        class="border rounded-lg px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-48">
-                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg whitespace-nowrap">
-                        + Cuenta
-                    </button>
-                </form>
-            </div>
-            <div id="accounts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-        </section>
-
-        <!-- Control de Deudas y Cuentas por Cobrar -->
-        <section class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 space-y-4">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-                <div class="flex items-center gap-2">
-                    <h2 class="text-md font-semibold text-gray-700">2. Control de Deudas y Cuentas por Cobrar</h2>
-                    <span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-100 font-medium">Ordenado por fecha 📅</span>
-                </div>
-
-                <div class="flex gap-2">
-                    <div class="text-xs font-medium bg-red-50 text-red-600 px-3 py-1 rounded-full border border-red-100">
-                        Por Pagar: <span id="debt-total-summary" class="font-bold">0.00 $</span>
-                    </div>
-                    <div class="text-xs font-medium bg-green-50 text-green-600 px-3 py-1 rounded-full border border-green-100">
-                        Por Cobrar: <span id="credit-total-summary" class="font-bold">0.00 $</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Filtros de Deudas -->
-            <div class="bg-gray-50 p-3 rounded-lg border border-gray-200 grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 mb-1">Persona / Entidad:</label>
-                    <select id="filter-person" onchange="renderDebts()" class="w-full border rounded-lg p-1.5 text-xs bg-white outline-none font-medium text-gray-700 focus:ring-2 focus:ring-blue-500">
-                        <option value="">-- Todos --</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 mb-1">Vencimiento Desde:</label>
-                    <input type="date" id="filter-date-from" onchange="renderDebts()" class="w-full border rounded-lg p-1.5 text-xs bg-white outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-gray-500 mb-1">Vencimiento Hasta:</label>
-                    <input type="date" id="filter-date-to" onchange="renderDebts()" class="w-full border rounded-lg p-1.5 text-xs bg-white outline-none focus:ring-2 focus:ring-blue-500">
-                </div>
-                <div>
-                    <button onclick="clearDebtFilters()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-bold p-2 rounded-lg transition-colors">
-                        Limpiar Filtros ✕
-                    </button>
-                </div>
-            </div>
-
-            <form id="debt-form" class="grid grid-cols-1 sm:grid-cols-7 gap-3" onsubmit="saveDebt(event)">
-                <input type="hidden" id="debt-id" value="">
-                
-                <select id="debt-type" onchange="updateSelectColor(this)" class="border rounded-lg p-2 text-sm bg-gray-50 font-semibold outline-none text-red-600">
-                    <option value="por_pagar" class="opt-por-pagar">Por Pagar</option>
-                    <option value="por_cobrar" class="opt-por-cobrar">Por Cobrar</option>
-                </select>
-                <select id="debt-currency" class="border rounded-lg p-2 text-sm bg-gray-50 outline-none">
+        <!-- Formulario de Registro de Venta -->
+        <section class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 space-y-3">
+            <h2 class="text-md font-semibold text-gray-700">Registrar Nueva Venta</h2>
+            <form id="sale-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3" onsubmit="addSale(event)">
+                <input type="text" id="client-name" placeholder="Nombre del Cliente" required
+                    class="border rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-green-500">
+                <input type="tel" id="client-phone" placeholder="Nro. de Teléfono" required
+                    class="border rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-green-500">
+                <input type="text" id="sale-desc" placeholder="Descripción / Producto" required
+                    class="border rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-green-500">
+                <select id="sale-currency" class="border rounded-lg p-2 text-sm bg-gray-50 outline-none font-medium">
                     <option value="USD">Dólares ($)</option>
                     <option value="VES">Bolívares (Bs)</option>
                 </select>
-                <input type="text" id="debt-person" placeholder="Persona / Ente" required
-                    class="border rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
-                <input type="number" id="debt-amount" step="0.01" placeholder="Monto" required
-                    class="border rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
-                <input type="date" id="debt-date" required
-                    class="border rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
-                <input type="text" id="debt-desc" placeholder="Concepto" required
-                    class="border rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
-                
-                <div class="flex gap-1">
-                    <button type="submit" id="debt-btn-submit"
-                        class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg text-sm p-2 transition-colors w-full">
-                        Registrar
-                    </button>
-                    <button type="button" id="debt-btn-cancel" onclick="resetDebtForm()"
-                        class="hidden bg-gray-300 hover:bg-gray-400 text-gray-800 font-medium rounded-lg text-sm px-2 transition-colors">
-                        ✕
-                    </button>
-                </div>
-            </form>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm text-gray-600">
-                    <thead class="bg-gray-50 text-gray-700 uppercase text-xs">
-                        <tr>
-                            <th class="p-3">Tipo</th>
-                            <th class="p-3">Persona / Entidad</th>
-                            <th class="p-3">Monto Original</th>
-                            <th class="p-3">Equivalente Aprox.</th>
-                            <th class="p-3">Vencimiento 📅</th>
-                            <th class="p-3 text-center">Estado</th>
-                            <th class="p-3 text-center">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="debt-history" class="divide-y"></tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- Formulario Ingresos / Egresos -->
-        <section class="bg-white p-5 rounded-xl shadow-sm border border-gray-200">
-            <h2 class="text-md font-semibold mb-3 text-gray-700">3. Registrar Movimiento Diario</h2>
-            <form id="tx-form" class="grid grid-cols-1 sm:grid-cols-6 gap-3" onsubmit="addTransaction(event)">
-                <select id="tx-type" class="border rounded-lg p-2 text-sm bg-gray-50 outline-none">
-                    <option value="ingreso">➕ Ingreso</option>
-                    <option value="egreso">➖ Egreso</option>
-                </select>
-                <select id="tx-account" class="border rounded-lg p-2 text-sm bg-gray-50 outline-none font-medium" title="Cuenta origen o destino"></select>
-                <select id="tx-currency" class="border rounded-lg p-2 text-sm bg-gray-50 outline-none">
-                    <option value="VES">Bolívares (Bs)</option>
-                    <option value="USD">Dólares ($)</option>
-                </select>
-                <input type="number" id="tx-amount" step="0.01" placeholder="Monto" required
-                    class="border rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
-                <input type="text" id="tx-desc" placeholder="Descripción" required
-                    class="border rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="number" id="sale-amount" step="0.01" placeholder="Monto" required
+                    class="border rounded-lg p-2 text-sm outline-none focus:ring-2 focus:ring-green-500">
                 <button type="submit" 
                     class="bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg text-sm p-2 transition-colors">
-                    Guardar
+                    Facturar 🚀
                 </button>
             </form>
         </section>
 
-        <!-- Historial Diario del Mes Actual -->
-        <section class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 space-y-3">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                <div>
-                    <h2 class="text-md font-semibold text-gray-700">4. Historial Diario (Mes Actual)</h2>
-                    <span class="text-xs text-green-600 font-semibold">⚡ Cierre automático activado al iniciar cada mes</span>
-                </div>
-                <button onclick="forceManualClose()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors flex items-center gap-1">
-                    <span>🔒</span> Forzar Cierre Manual
-                </button>
+        <!-- Historial de Ventas y Búsqueda -->
+        <section class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 space-y-4">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <h2 class="text-md font-semibold text-gray-700">Historial de Ventas Registradas</h2>
+                <input type="text" id="search-sale" placeholder="🔍 Buscar por cliente o teléfono..." oninput="renderSales()"
+                    class="border rounded-lg p-2 text-xs w-full sm:w-64 outline-none focus:ring-2 focus:ring-green-500 bg-gray-50">
             </div>
+
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm text-gray-600">
                     <thead class="bg-gray-50 text-gray-700 uppercase text-xs">
                         <tr>
-                            <th class="p-3">Fecha</th>
-                            <th class="p-3">Tipo</th>
-                            <th class="p-3">Cuenta</th>
-                            <th class="p-3">Descripción</th>
+                            <th class="p-3">Fecha / Hora</th>
+                            <th class="p-3">Cliente</th>
+                            <th class="p-3">Teléfono</th>
+                            <th class="p-3">Detalle</th>
                             <th class="p-3">Monto Original</th>
-                            <th class="p-3">Monto Equivalente</th>
+                            <th class="p-3">Equivalente (Bs)</th>
                             <th class="p-3 text-center">Acción</th>
                         </tr>
                     </thead>
-                    <tbody id="tx-history" class="divide-y"></tbody>
+                    <tbody id="sales-history" class="divide-y"></tbody>
                 </table>
             </div>
         </section>
-
-        <!-- Estados de Cuenta Mensuales -->
-        <section class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 space-y-3">
-            <h2 class="text-md font-semibold text-gray-700 flex items-center gap-2">
-                <span>📁</span> Estados de Cuenta Mensuales (Histórico Detallado)
-            </h2>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm text-gray-600">
-                    <thead class="bg-gray-50 text-gray-700 uppercase text-xs">
-                        <tr>
-                            <th class="p-3">Mes / Período</th>
-                            <th class="p-3">Ingresos (Bs)</th>
-                            <th class="p-3">Egresos (Bs)</th>
-                            <th class="p-3">Resultado Neto</th>
-                            <th class="p-3 text-center">Validar / Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="monthly-history" class="divide-y"></tbody>
-                </table>
-            </div>
-        </section>
-    </div>
-
-    <!-- Modal / Panel Desplegable para ver Movimientos de un Mes Cerrado -->
-    <div id="modal-report" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div class="flex justify-between items-center border-b pb-3">
-                <div>
-                    <h3 id="modal-title" class="text-lg font-bold text-gray-900">Detalle de Movimientos</h3>
-                    <p class="text-xs text-gray-500" id="modal-subtitle">Resumen validado del período</p>
-                </div>
-                <button onclick="closeReportModal()" class="text-gray-400 hover:text-gray-700 font-bold text-lg">✕</button>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm text-gray-600">
-                    <thead class="bg-gray-50 text-gray-700 uppercase text-xs">
-                        <tr>
-                            <th class="p-2">Fecha</th>
-                            <th class="p-2">Tipo</th>
-                            <th class="p-2">Descripción</th>
-                            <th class="p-2">Monto Original</th>
-                            <th class="p-2">Equivalente (Bs)</th>
-                        </tr>
-                    </thead>
-                    <tbody id="modal-tx-list" class="divide-y"></tbody>
-                </table>
-            </div>
-            <div class="text-right pt-2">
-                <button onclick="closeReportModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg">Cerrar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Calculadora Flotante -->
-    <button onclick="toggleCalc()" class="fixed bottom-5 right-5 bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-full shadow-lg z-40 transition-transform transform active:scale-95 flex items-center justify-center text-xl" title="Abrir Calculadora">
-        🧮
-    </button>
-
-    <div id="calc-panel" class="hidden fixed bottom-20 right-5 w-72 bg-gray-900 text-white p-4 rounded-2xl shadow-2xl z-50 border border-gray-700 space-y-3">
-        <div class="flex justify-between items-center border-b border-gray-700 pb-2">
-            <span class="text-xs font-bold text-gray-300 uppercase tracking-wider">Calculadora Rápida</span>
-            <button onclick="toggleCalc()" class="text-gray-400 hover:text-white font-bold text-sm">✕</button>
-        </div>
-        
-        <div id="calc-screen" class="bg-gray-800 text-right text-2xl p-3 rounded-lg font-mono tracking-wide overflow-x-auto min-h-[52px] flex items-center justify-end text-green-400 font-bold border border-gray-700">0</div>
-
-        <div class="grid grid-cols-4 gap-2 text-sm font-semibold">
-            <button onclick="calcClear()" class="bg-red-500 hover:bg-red-600 p-3 rounded-lg text-white">C</button>
-            <button onclick="calcInput('/')" class="bg-gray-700 hover:bg-gray-600 p-3 rounded-lg text-blue-400">÷</button>
-            <button onclick="calcInput('*')" class="bg-gray-700 hover:bg-gray-600 p-3 rounded-lg text-blue-400">×</button>
-            <button onclick="calcDelete()" class="bg-gray-700 hover:bg-gray-600 p-3 rounded-lg text-orange-400">⌫</button>
-
-            <button onclick="calcInput('7')" class="bg-gray-800 hover:bg-gray-700 p-3 rounded-lg">7</button>
-            <button onclick="calcInput('8')" class="bg-gray-800 hover:bg-gray-700 p-3 rounded-lg">8</button>
-            <button onclick="calcInput('9')" class="bg-gray-800 hover:bg-gray-700 p-3 rounded-lg">9</button>
-            <button onclick="calcInput('-')" class="bg-gray-700 hover:bg-gray-600 p-3 rounded-lg text-blue-400">-</button>
-
-            <button onclick="calcInput('4')" class="bg-gray-800 hover:bg-gray-700 p-3 rounded-lg">4</button>
-            <button onclick="calcInput('5')" class="bg-gray-800 hover:bg-gray-700 p-3 rounded-lg">5</button>
-            <button onclick="calcInput('6')" class="bg-gray-800 hover:bg-gray-700 p-3 rounded-lg">6</button>
-            <button onclick="calcInput('+')" class="bg-gray-700 hover:bg-gray-600 p-3 rounded-lg text-blue-400">+</button>
-
-            <button onclick="calcInput('1')" class="bg-gray-800 hover:bg-gray-700 p-3 rounded-lg">1</button>
-            <button onclick="calcInput('2')" class="bg-gray-800 hover:bg-gray-700 p-3 rounded-lg">2</button>
-            <button onclick="calcInput('3')" class="bg-gray-800 hover:bg-gray-700 p-3 rounded-lg">3</button>
-            <button onclick="calcEqual()" class="bg-blue-600 hover:bg-blue-500 p-3 rounded-lg row-span-2 text-white font-bold flex items-center justify-center">=</button>
-
-            <button onclick="calcInput('0')" class="bg-gray-800 hover:bg-gray-700 p-3 rounded-lg col-span-2">0</button>
-            <button onclick="calcInput('.')" class="bg-gray-800 hover:bg-gray-700 p-3 rounded-lg">.</button>
-        </div>
     </div>
 
     <script>
-        let calcExpr = '0';
-
-        function toggleCalc() {
-            const panel = document.getElementById('calc-panel');
-            panel.classList.toggle('hidden');
-        }
-
-        function updateCalcScreen() {
-            document.getElementById('calc-screen').innerText = calcExpr;
-        }
-
-        function calcInput(val) {
-            if (calcExpr === '0' && val !== '.') {
-                calcExpr = val;
-            } else {
-                calcExpr += val;
-            }
-            updateCalcScreen();
-        }
-
-        function calcClear() {
-            calcExpr = '0';
-            updateCalcScreen();
-        }
-
-        function calcDelete() {
-            if (calcExpr.length > 1) {
-                calcExpr = calcExpr.slice(0, -1);
-            } else {
-                calcExpr = '0';
-            }
-            updateCalcScreen();
-        }
-
-        function calcEqual() {
-            try {
-                let cleanExpr = calcExpr.replace(/[^0-9+\-*/.]/g, '');
-                let res = eval(cleanExpr);
-                calcExpr = Number.isInteger(res) ? res.toString() : res.toFixed(2).toString();
-            } catch (err) {
-                calcExpr = 'Error';
-            }
-            updateCalcScreen();
-        }
-
-        // PWA Manifest
+        // PWA Manifest dinámico
         const myManifest = {
-            "name": "Gestor Financiero VE",
-            "short_name": "Finanzas VE",
+            "name": "Control de Ventas VE",
+            "short_name": "Ventas VE",
             "start_url": ".",
             "display": "standalone",
             "background_color": "#ffffff",
-            "theme_color": "#2563eb",
+            "theme_color": "#16a34a",
             "icons": [
                 {
-                    "src": "https://cdn-icons-png.flaticon.com/512/2953/2953361.png",
+                    "src": "https://cdn-icons-png.flaticon.com/512/3135/3135706.png",
                     "sizes": "512x512",
                     "type": "image/png"
                 }
@@ -425,9 +145,7 @@
             if (deferredPrompt) {
                 deferredPrompt.prompt();
                 const { outcome } = await deferredPrompt.userChoice;
-                if (outcome === 'accepted') {
-                    document.getElementById('install-banner').classList.add('hidden');
-                }
+                if (outcome === 'accepted') document.getElementById('install-banner').classList.add('hidden');
                 deferredPrompt = null;
             }
         });
@@ -436,640 +154,106 @@
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
         });
 
-        let transactions = JSON.parse(localStorage.getItem('ve_finances_txs')) || [];
-        let debts = JSON.parse(localStorage.getItem('ve_finances_debts')) || [];
-        let monthlyReports = JSON.parse(localStorage.getItem('ve_finances_monthly')) || [];
-        let balanceVES = parseFloat(localStorage.getItem('ve_finances_balance_ves')) || 0;
-        let accounts = JSON.parse(localStorage.getItem('ve_finances_accounts')) || [
-            { id: 'general', name: 'Caja / Efectivo', balanceVes: balanceVES }
-        ];
+        let sales = JSON.parse(localStorage.getItem('ve_sales_data')) || [];
+        let saleRateBcv = parseFloat(localStorage.getItem('ve_sales_rate')) || 873.87;
+        document.getElementById('sale-rate-bcv').value = saleRateBcv;
 
-        let savedRates = JSON.parse(localStorage.getItem('ve_finances_rates')) || { bcv: 873.87, crypto: 1004.93 };
-        document.getElementById('rate-bcv').value = savedRates.bcv;
-        document.getElementById('rate-crypto').value = savedRates.crypto;
-
-        function syncBalanceFromAccounts() {
-            balanceVES = accounts.reduce((sum, acc) => sum + (parseFloat(acc.balanceVes) || 0), 0);
+        function saveRateAndRender() {
+            saleRateBcv = parseFloat(document.getElementById('sale-rate-bcv').value) || 1;
+            localStorage.setItem('ve_sales_rate', saleRateBcv);
+            renderSales();
         }
 
-        function getAccountName(accId) {
-            const acc = accounts.find(a => a.id === accId);
-            return acc ? acc.name : 'Caja / Efectivo';
-        }
-
-        function addAccount(e) {
+        function addSale(e) {
             e.preventDefault();
-            const input = document.getElementById('new-account-name');
-            const name = input.value.trim();
-            if (!name) return;
-
-            accounts.push({
-                id: 'acc_' + Date.now(),
-                name,
-                balanceVes: 0
-            });
-            input.value = '';
-            saveAndRender();
-        }
-
-        function deleteAccount(accId) {
-            if (accounts.length <= 1) {
-                alert("Debes mantener al menos una cuenta.");
-                return;
-            }
-            const acc = accounts.find(a => a.id === accId);
-            if (!acc) return;
-            if (Math.abs(acc.balanceVes) > 0.01 && !confirm(`"${acc.name}" tiene saldo. ¿Mover su saldo a "${accounts[0].name}" y eliminarla?`)) {
-                return;
-            }
-            const fallback = accounts.find(a => a.id !== accId);
-            fallback.balanceVes += acc.balanceVes;
-            accounts = accounts.filter(a => a.id !== accId);
-            saveAndRender();
-        }
-
-        function saveRatesOnly() {
-            const bcvVal = parseFloat(document.getElementById('rate-bcv').value) || 0;
-            const cryptoVal = parseFloat(document.getElementById('rate-crypto').value) || 0;
-            localStorage.setItem('ve_finances_rates', JSON.stringify({ bcv: bcvVal, crypto: cryptoVal }));
-
-            renderHeaderBalance();
-            renderAccounts();
-            renderDebts();
-            renderHistory();
-        }
-
-        function checkAndAutoCloseMonth() {
-            if (transactions.length === 0) return;
+            const clientName = document.getElementById('client-name').value.trim();
+            const clientPhone = document.getElementById('client-phone').value.trim();
+            const desc = document.getElementById('sale-desc').value.trim();
+            const currency = document.getElementById('sale-currency').value;
+            const amount = parseFloat(document.getElementById('sale-amount').value);
 
             const now = new Date();
-            const currentYear = now.getFullYear();
-            const currentMonth = now.getMonth();
+            const amountVes = currency === 'USD' ? amount * saleRateBcv : amount;
 
-            const pastTransactions = transactions.filter(t => {
-                const txDate = new Date(t.timestamp || t.id);
-                return txDate.getFullYear() < currentYear || (txDate.getFullYear() === currentYear && txDate.getMonth() < currentMonth);
-            });
-
-            if (pastTransactions.length === 0) return;
-
-            const groupedByMonth = {};
-            pastTransactions.forEach(t => {
-                const txDate = new Date(t.timestamp || t.id);
-                const key = `${txDate.getFullYear()}-${txDate.getMonth()}`;
-                if (!groupedByMonth[key]) {
-                    groupedByMonth[key] = {
-                        dateObj: txDate,
-                        txs: []
-                    };
-                }
-                groupedByMonth[key].txs.push(t);
-            });
-
-            Object.values(groupedByMonth).forEach(group => {
-                const monthName = group.dateObj.toLocaleDateString('es-VE', { month: 'long', year: 'numeric' });
-                const monthTitle = monthName.charAt(0).toUpperCase() + monthName.slice(1);
-
-                let totalIngresosVes = 0;
-                let totalEgresosVes = 0;
-
-                group.txs.forEach(t => {
-                    let valVes = t.amountVes;
-                    if (t.type === 'ingreso') totalIngresosVes += valVes;
-                    else totalEgresosVes += valVes;
-                });
-
-                const lastBcv = parseFloat(document.getElementById('rate-bcv').value) || 1;
-
-                monthlyReports.unshift({
-                    id: Date.now() + Math.random(),
-                    period: monthTitle,
-                    ingresosVes: totalIngresosVes,
-                    egresosVes: totalEgresosVes,
-                    netoVes: totalIngresosVes - totalEgresosVes,
-                    bcvRate: lastBcv,
-                    dateClosed: 'Automático ' + new Date().toLocaleDateString('es-VE'),
-                    savedTransactions: [...group.txs]
-                });
-            });
-
-            transactions = transactions.filter(t => {
-                const txDate = new Date(t.timestamp || t.id);
-                return txDate.getFullYear() === currentYear && txDate.getMonth() === currentMonth;
-            });
-
-            localStorage.setItem('ve_finances_txs', JSON.stringify(transactions));
-            localStorage.setItem('ve_finances_monthly', JSON.stringify(monthlyReports));
-        }
-
-        function updateSelectColor(selectElem) {
-            if (selectElem.value === 'por_pagar') {
-                selectElem.className = "border rounded-lg p-2 text-sm bg-gray-50 font-semibold outline-none text-red-600";
-            } else {
-                selectElem.className = "border rounded-lg p-2 text-sm bg-gray-50 font-semibold outline-none text-green-600";
-            }
-        }
-
-        function updatePersonFilterOptions() {
-            const filterSelect = document.getElementById('filter-person');
-            const currentSelected = filterSelect.value;
-            const persons = [...new Set(debts.map(d => d.person.trim()))].sort();
-            
-            filterSelect.innerHTML = '<option value="">-- Todos --</option>';
-            persons.forEach(p => {
-                const opt = document.createElement('option');
-                opt.value = p;
-                opt.innerText = p;
-                if (p === currentSelected) opt.selected = true;
-                filterSelect.appendChild(opt);
-            });
-        }
-
-        function updateAccountSelectOptions() {
-            const select = document.getElementById('tx-account');
-            const currentVal = select.value;
-            select.innerHTML = '';
-            accounts.forEach(acc => {
-                const opt = document.createElement('option');
-                opt.value = acc.id;
-                opt.innerText = acc.name;
-                if (acc.id === currentVal) opt.selected = true;
-                select.appendChild(opt);
-            });
-        }
-
-        function clearDebtFilters() {
-            document.getElementById('filter-person').value = '';
-            document.getElementById('filter-date-from').value = '';
-            document.getElementById('filter-date-to').value = '';
-            renderDebts();
-        }
-
-        function saveAndRender() {
-            syncBalanceFromAccounts();
-            localStorage.setItem('ve_finances_txs', JSON.stringify(transactions));
-            localStorage.setItem('ve_finances_debts', JSON.stringify(debts));
-            localStorage.setItem('ve_finances_monthly', JSON.stringify(monthlyReports));
-            localStorage.setItem('ve_finances_accounts', JSON.stringify(accounts));
-            localStorage.setItem('ve_finances_balance_ves', balanceVES.toString());
-
-            updateAccountSelectOptions();
-            updatePersonFilterOptions();
-            renderHeaderBalance();
-            renderAccounts();
-            renderHistory();
-            renderDebts();
-            renderMonthlyReports();
-        }
-
-        function renderHeaderBalance() {
-            const bcv = parseFloat(document.getElementById('rate-bcv').value) || 1;
-            const crypto = parseFloat(document.getElementById('rate-crypto').value) || 1;
-
-            document.getElementById('total-ves').innerText = `${balanceVES.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.`;
-            document.getElementById('total-usd-equiv').innerText = `${(balanceVES / bcv).toFixed(2)} $`;
-            document.getElementById('equiv-bcv').innerText = `${(balanceVES / bcv).toFixed(2)} $`;
-            document.getElementById('equiv-crypto').innerText = `${(balanceVES / crypto).toFixed(2)} $`;
-        }
-
-        function renderAccounts() {
-            const grid = document.getElementById('accounts-grid');
-            const bcv = parseFloat(document.getElementById('rate-bcv').value) || 1;
-            grid.innerHTML = '';
-
-            accounts.forEach(acc => {
-                const card = document.createElement('div');
-                card.className = 'border border-gray-200 rounded-xl p-4 bg-gray-50 flex flex-col justify-between gap-2';
-                card.innerHTML = `
-                    <div class="flex justify-between items-start">
-                        <span class="font-bold text-gray-800 text-sm">${acc.name}</span>
-                        ${accounts.length > 1 ? `<button onclick="deleteAccount('${acc.id}')" class="text-xs text-gray-400 hover:text-red-600 font-bold" title="Eliminar cuenta">✕</button>` : ''}
-                    </div>
-                    <div class="text-xl font-extrabold ${acc.balanceVes >= 0 ? 'text-blue-700' : 'text-red-600'}">
-                        ${acc.balanceVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.
-                    </div>
-                    <div class="text-xs text-gray-500">Ref. BCV: ${(acc.balanceVes / bcv).toFixed(2)} $</div>
-                `;
-                grid.appendChild(card);
-            });
-        }
-
-        function addTransaction(e) {
-            e.preventDefault();
-            const type = document.getElementById('tx-type').value;
-            const accountId = document.getElementById('tx-account').value || accounts[0].id;
-            const currency = document.getElementById('tx-currency').value;
-            const amount = parseFloat(document.getElementById('tx-amount').value);
-            const desc = document.getElementById('tx-desc').value;
-            const bcvRate = parseFloat(document.getElementById('rate-bcv').value) || 1;
-
-            const now = new Date();
-            const amountVes = currency === 'USD' ? amount * bcvRate : amount;
-            const acc = accounts.find(a => a.id === accountId) || accounts[0];
-
-            acc.balanceVes += (type === 'ingreso' ? amountVes : -amountVes);
-
-            transactions.push({ 
-                id: now.getTime(), 
-                timestamp: now.getTime(),
-                dateStr: now.toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit' }),
-                type, 
-                accountId: acc.id,
-                currency, 
+            sales.unshift({
+                id: now.getTime(),
+                dateStr: now.toLocaleDateString('es-VE') + ' ' + now.toLocaleTimeString('es-VE', {hour: '2-digit', minute:'2-digit'}),
+                clientName,
+                clientPhone,
+                desc,
+                currency,
                 amount,
                 amountVes,
-                rateBCV: bcvRate,
-                desc 
+                rateUsed: saleRateBcv
             });
 
-            document.getElementById('tx-amount').value = '';
-            document.getElementById('tx-desc').value = '';
-            saveAndRender();
+            document.getElementById('client-name').value = '';
+            document.getElementById('client-phone').value = '';
+            document.getElementById('sale-desc').value = '';
+            document.getElementById('sale-amount').value = '';
+
+            saveAndRenderSales();
         }
 
-        function saveDebt(e) {
-            e.preventDefault();
-            const id = document.getElementById('debt-id').value;
-            const type = document.getElementById('debt-type').value;
-            const currency = document.getElementById('debt-currency').value;
-            const person = document.getElementById('debt-person').value.trim();
-            const amount = parseFloat(document.getElementById('debt-amount').value);
-            const dueDate = document.getElementById('debt-date').value;
-            const desc = document.getElementById('debt-desc').value;
-
-            if (id) {
-                debts = debts.map(d => d.id === parseInt(id) ? { ...d, type, currency, person, amount, dueDate, desc } : d);
-            } else {
-                debts.push({ id: Date.now(), type, currency, person, amount, dueDate, desc, status: 'pendiente' });
-            }
-
-            resetDebtForm();
-            saveAndRender();
-        }
-
-        function editDebt(id) {
-            const debt = debts.find(d => d.id === id);
-            if (!debt) return;
-
-            document.getElementById('debt-id').value = debt.id;
-            document.getElementById('debt-type').value = debt.type;
-            document.getElementById('debt-currency').value = debt.currency;
-            document.getElementById('debt-person').value = debt.person;
-            document.getElementById('debt-amount').value = debt.amount;
-            document.getElementById('debt-date').value = debt.dueDate;
-            document.getElementById('debt-desc').value = debt.desc;
-
-            updateSelectColor(document.getElementById('debt-type'));
-
-            document.getElementById('debt-btn-submit').innerText = 'Guardar';
-            document.getElementById('debt-btn-submit').className = 'bg-amber-600 hover:bg-amber-700 text-white font-medium rounded-lg text-sm p-2 transition-colors w-full';
-            document.getElementById('debt-btn-cancel').classList.remove('hidden');
-        }
-
-        function resetDebtForm() {
-            document.getElementById('debt-id').value = '';
-            document.getElementById('debt-person').value = '';
-            document.getElementById('debt-amount').value = '';
-            document.getElementById('debt-date').value = '';
-            document.getElementById('debt-desc').value = '';
-            document.getElementById('debt-btn-submit').innerText = 'Registrar';
-            document.getElementById('debt-btn-submit').className = 'bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg text-sm p-2 transition-colors w-full';
-            document.getElementById('debt-btn-cancel').classList.add('hidden');
-        }
-
-        function toggleDebtStatus(id) {
-            const bcvRate = parseFloat(document.getElementById('rate-bcv').value) || 1;
-            const now = new Date();
-            const defaultAcc = accounts[0];
-            
-            debts = debts.map(d => {
-                if (d.id !== id) return d;
-
-                const willBePaid = d.status === 'pendiente';
-                const txType = d.type === 'por_cobrar' ? 'ingreso' : 'egreso';
-
-                if (willBePaid) {
-                    const amountVes = d.currency === 'USD' ? d.amount * bcvRate : d.amount;
-                    const txId = now.getTime() + Math.floor(Math.random() * 1000);
-                    const targetAcc = accounts.find(a => a.id === (d.accountId || defaultAcc.id)) || defaultAcc;
-
-                    targetAcc.balanceVes += (txType === 'ingreso' ? amountVes : -amountVes);
-
-                    transactions.push({
-                        id: txId,
-                        timestamp: now.getTime(),
-                        dateStr: now.toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit' }),
-                        type: txType,
-                        accountId: targetAcc.id,
-                        currency: d.currency,
-                        amount: d.amount,
-                        amountVes,
-                        rateBCV: bcvRate,
-                        desc: `${d.type === 'por_cobrar' ? 'Cobro' : 'Pago'}: ${d.person} - ${d.desc}`,
-                        linkedDebtId: d.id
-                    });
-
-                    return {
-                        ...d,
-                        status: 'pagado',
-                        paidRate: bcvRate,
-                        paidVes: amountVes,
-                        linkedTxId: txId,
-                        accountId: targetAcc.id
-                    };
-                } else {
-                    const linkedTxIndex = transactions.findIndex(
-                        t => t.linkedDebtId === d.id || (d.linkedTxId && t.id === d.linkedTxId)
-                    );
-
-                    if (linkedTxIndex !== -1) {
-                        const linkedTx = transactions[linkedTxIndex];
-                        const targetAcc = accounts.find(a => a.id === linkedTx.accountId) || defaultAcc;
-                        targetAcc.balanceVes += (linkedTx.type === 'ingreso' ? -linkedTx.amountVes : linkedTx.amountVes);
-                        transactions.splice(linkedTxIndex, 1);
-                    } else {
-                        const fallbackVes = d.paidVes || (d.currency === 'USD' ? d.amount * (d.paidRate || bcvRate) : d.amount);
-                        const targetAcc = accounts.find(a => a.id === (d.accountId || defaultAcc.id)) || defaultAcc;
-                        targetAcc.balanceVes += (txType === 'ingreso' ? -fallbackVes : fallbackVes);
-                    }
-
-                    return {
-                        ...d,
-                        status: 'pendiente',
-                        paidRate: null,
-                        paidVes: null,
-                        linkedTxId: null
-                    };
-                }
-            });
-
-            saveAndRender();
-        }
-
-        function deleteDebt(id) {
-            debts = debts.filter(d => d.id !== id);
-            if (document.getElementById('debt-id').value == id) resetDebtForm();
-            saveAndRender();
-        }
-
-        function deleteTransaction(id) {
-            const tx = transactions.find(t => t.id === id);
-            if (tx) {
-                const targetAcc = accounts.find(a => a.id === tx.accountId) || accounts[0];
-                targetAcc.balanceVes += (tx.type === 'ingreso' ? -tx.amountVes : tx.amountVes);
-            }
-            transactions = transactions.filter(t => t.id !== id);
-            saveAndRender();
-        }
-
-        function forceManualClose() {
-            if (transactions.length === 0) {
-                alert("No hay movimientos en el historial diario para realizar un cierre.");
-                return;
-            }
-
-            const now = new Date();
-            const monthName = now.toLocaleDateString('es-VE', { month: 'long', year: 'numeric' });
-            const monthTitle = monthName.charAt(0).toUpperCase() + monthName.slice(1);
-
-            if (!confirm(`¿Deseas realizar un cierre manual del mes actual ("${monthTitle}")?\n\nSe consolidará en los Estados de Cuenta guardando el detalle de cada transacción.`)) {
-                return;
-            }
-
-            const bcv = parseFloat(document.getElementById('rate-bcv').value) || 1;
-            let totalIngresosVes = 0;
-            let totalEgresosVes = 0;
-
-            transactions.forEach(t => {
-                if (t.type === 'ingreso') totalIngresosVes += t.amountVes;
-                else totalEgresosVes += t.amountVes;
-            });
-
-            monthlyReports.unshift({
-                id: Date.now(),
-                period: monthTitle + ' (Manual)',
-                ingresosVes: totalIngresosVes,
-                egresosVes: totalEgresosVes,
-                netoVes: totalIngresosVes - totalEgresosVes,
-                bcvRate: bcv,
-                dateClosed: new Date().toLocaleDateString('es-VE'),
-                savedTransactions: [...transactions]
-            });
-
-            transactions = [];
-            saveAndRender();
-            alert(`Cierre de ${monthTitle} realizado con éxito.`);
-        }
-
-        function deleteMonthlyReport(id) {
-            if (confirm("¿Deseas eliminar este reporte del historial mensual?")) {
-                monthlyReports = monthlyReports.filter(m => m.id !== id);
-                saveAndRender();
+        function deleteSale(id) {
+            if (confirm("¿Deseas eliminar este registro de venta?")) {
+                sales = sales.filter(s => s.id !== id);
+                saveAndRenderSales();
             }
         }
 
-        function viewReportDetails(reportId) {
-            const report = monthlyReports.find(m => m.id === reportId);
-            if (!report) return;
+        function clearSalesData() {
+            if (confirm("¿Estás seguro de borrar todo el historial de ventas?")) {
+                sales = [];
+                saveAndRenderSales();
+            }
+        }
 
-            document.getElementById('modal-title').innerText = `Período: ${report.period}`;
-            document.getElementById('modal-subtitle').innerText = `Cerrado el ${report.dateClosed} — Tasa BCV usada: ${report.bcvRate} Bs/$`;
+        function saveAndRenderSales() {
+            localStorage.setItem('ve_sales_data', JSON.stringify(sales));
+            renderSales();
+        }
 
-            const tbody = document.getElementById('modal-tx-list');
+        function renderSales() {
+            const tbody = document.getElementById('sales-history');
+            const searchText = document.getElementById('search-sale').value.toLowerCase();
             tbody.innerHTML = '';
 
-            if (!report.savedTransactions || report.savedTransactions.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400">No hay movimientos detallados guardados para este período antiguo.</td></tr>`;
-            } else {
-                report.savedTransactions.forEach(t => {
-                    const row = document.createElement('tr');
-                    const isIngreso = t.type === 'ingreso';
-                    const dateDisplay = t.dateStr || new Date(t.timestamp || t.id).toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit' });
+            let filteredSales = sales.filter(s => 
+                s.clientName.toLowerCase().includes(searchText) || 
+                s.clientPhone.toLowerCase().includes(searchText) ||
+                s.desc.toLowerCase().includes(searchText)
+            );
 
-                    row.innerHTML = `
-                        <td class="p-2 text-xs text-gray-500">${dateDisplay}</td>
-                        <td class="p-2"><span class="px-2 py-0.5 text-xs rounded ${isIngreso ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${t.type.toUpperCase()}</span></td>
-                        <td class="p-2 font-medium text-gray-800">${t.desc}</td>
-                        <td class="p-2 font-semibold ${isIngreso ? 'text-green-600' : 'text-red-600'}">${isIngreso ? '+' : '-'}${t.amount.toFixed(2)} ${t.currency === 'USD' ? '$' : 'Bs.'}</td>
-                        <td class="p-2 text-xs text-gray-500">${t.amountVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.</td>
-                    `;
-                    tbody.appendChild(row);
-                });
-            }
+            let totalVes = 0;
+            sales.forEach(s => totalVes += s.amountVes);
 
-            document.getElementById('modal-report').classList.remove('hidden');
-        }
+            document.getElementById('sales-total-ves').innerText = `${totalVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.`;
+            document.getElementById('sales-total-usd').innerText = `${(totalVes / saleRateBcv).toFixed(2)} $`;
 
-        function closeReportModal() {
-            document.getElementById('modal-report').classList.add('hidden');
-        }
-
-        function clearData() {
-            if(confirm("¿Seguro que deseas borrar todos los registros, cuentas, saldo consolidado, deudas e historial de cierres?")) {
-                transactions = [];
-                debts = [];
-                monthlyReports = [];
-                accounts = [{ id: 'general', name: 'Caja / Efectivo', balanceVes: 0 }];
-                balanceVES = 0;
-                resetDebtForm();
-                saveAndRender();
-            }
-        }
-
-        function renderDebts() {
-            const tbody = document.getElementById('debt-history');
-            const bcv = parseFloat(document.getElementById('rate-bcv').value) || 1;
-            
-            const selectedPerson = document.getElementById('filter-person').value;
-            const dateFrom = document.getElementById('filter-date-from').value;
-            const dateTo = document.getElementById('filter-date-to').value;
-
-            tbody.innerHTML = '';
-
-            let filteredDebts = debts.filter(d => {
-                let matchPerson = !selectedPerson || d.person.trim().toLowerCase() === selectedPerson.toLowerCase();
-                let matchFrom = !dateFrom || d.dueDate >= dateFrom;
-                let matchTo = !dateTo || d.dueDate <= dateTo;
-                return matchPerson && matchFrom && matchTo;
-            });
-
-            let pendingDebtUsd = 0;
-            let pendingCreditUsd = 0;
-
-            filteredDebts.filter(d => d.status === 'pendiente').forEach(d => {
-                let amtUsd = d.currency === 'USD' ? d.amount : d.amount / bcv;
-                if (d.type === 'por_pagar') pendingDebtUsd += amtUsd;
-                else pendingCreditUsd += amtUsd;
-            });
-
-            document.getElementById('debt-total-summary').innerText = `${pendingDebtUsd.toFixed(2)} $`;
-            document.getElementById('credit-total-summary').innerText = `${pendingCreditUsd.toFixed(2)} $`;
-
-            if(filteredDebts.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-400">No hay cuentas que coincidan con los filtros seleccionados.</td></tr>`;
+            if (filteredSales.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-400">No hay ventas registradas o coincidentes.</td></tr>`;
                 return;
             }
 
-            filteredDebts.sort((a, b) => {
-                if (a.status !== b.status) return a.status === 'pendiente' ? -1 : 1;
-                return new Date(a.dueDate) - new Date(b.dueDate);
-            });
-
-            const todayStr = new Date().toISOString().split('T')[0];
-
-            filteredDebts.forEach(d => {
+            filteredSales.forEach(s => {
                 const row = document.createElement('tr');
-                const isPorPagar = d.type === 'por_pagar';
-                const isPaid = d.status === 'pagado';
-                
-                let equivText = d.currency === 'USD' 
-                    ? `${(d.amount * bcv).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.` 
-                    : `${(d.amount / bcv).toFixed(2)} $`;
-
-                let statusButtonClass = isPaid
-                    ? 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                    : isPorPagar
-                        ? 'bg-red-100 text-red-800 hover:bg-red-200'
-                        : 'bg-green-100 text-green-800 hover:bg-green-200';
-
-                let statusButtonText = isPaid
-                    ? '✓ COBRADO / PAGADO'
-                    : isPorPagar
-                        ? '⏳ PENDIENTE POR PAGAR'
-                        : '⏳ PENDIENTE POR COBRAR';
-
-                let dateStyleClass = 'text-gray-700 font-medium';
-                if (!isPaid) {
-                    if (d.dueDate < todayStr) dateStyleClass = 'text-red-600 font-bold bg-red-50 px-1.5 py-0.5 rounded';
-                    else if (d.dueDate === todayStr) dateStyleClass = 'text-orange-600 font-bold bg-orange-50 px-1.5 py-0.5 rounded';
-                }
-
-                row.className = isPaid ? 'opacity-50 bg-gray-50' : '';
                 row.innerHTML = `
-                    <td class="p-3"><span class="px-2 py-1 text-xs font-semibold rounded ${isPorPagar ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}">${isPorPagar ? 'POR PAGAR' : 'POR COBRAR'}</span></td>
-                    <td class="p-3 font-medium text-gray-800">${d.person} <br><span class="text-xs text-gray-400">${d.desc}</span></td>
-                    <td class="p-3 font-semibold text-gray-900">${d.amount.toFixed(2)} ${d.currency === 'USD' ? '$' : 'Bs.'}</td>
-                    <td class="p-3 text-xs text-gray-500">${equivText} (BCV)</td>
-                    <td class="p-3 text-xs"><span class="${dateStyleClass}">${d.dueDate}</span></td>
+                    <td class="p-3 text-xs text-gray-500">${s.dateStr}</td>
+                    <td class="p-3 font-semibold text-gray-800">${s.clientName}</td>
+                    <td class="p-3 text-xs font-mono text-gray-600">${s.clientPhone}</td>
+                    <td class="p-3 text-gray-700">${s.desc}</td>
+                    <td class="p-3 font-bold text-green-600">${s.amount.toFixed(2)} ${s.currency === 'USD' ? '$' : 'Bs.'}</td>
+                    <td class="p-3 text-xs text-gray-500">${s.amountVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.</td>
                     <td class="p-3 text-center">
-                        <button onclick="toggleDebtStatus(${d.id})" class="px-2.5 py-1 text-xs rounded-full font-bold transition-colors ${statusButtonClass}">
-                            ${statusButtonText}
-                        </button>
-                    </td>
-                    <td class="p-3 text-center">
-                        <div class="flex items-center justify-center gap-2">
-                            <button onclick="editDebt(${d.id})" title="Editar" class="text-blue-600 hover:text-blue-800 font-bold">✏️</button>
-                            <button onclick="deleteDebt(${d.id})" title="Eliminar" class="text-red-500 hover:text-red-700 font-bold">✕</button>
-                        </div>
+                        <button onclick="deleteSale(${s.id})" title="Eliminar Venta" class="text-red-500 hover:text-red-700 font-bold">✕</button>
                     </td>
                 `;
                 tbody.appendChild(row);
             });
         }
 
-        function renderHistory() {
-            const tbody = document.getElementById('tx-history');
-            const bcv = parseFloat(document.getElementById('rate-bcv').value) || 1;
-            tbody.innerHTML = '';
-
-            if(transactions.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-400">No hay movimientos registrados en este mes actual.</td></tr>`;
-                return;
-            }
-
-            transactions.forEach(t => {
-                const row = document.createElement('tr');
-                const isIngreso = t.type === 'ingreso';
-                const dateDisplay = t.dateStr || new Date(t.timestamp || t.id).toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit' });
-                
-                let equivText = t.currency === 'USD' 
-                    ? `${(t.amount * bcv).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.` 
-                    : `${(t.amount / bcv).toFixed(2)} $`;
-
-                row.innerHTML = `
-                    <td class="p-3 text-xs text-gray-500 font-medium">${dateDisplay}</td>
-                    <td class="p-3"><span class="px-2 py-1 text-xs rounded ${isIngreso ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${t.type.toUpperCase()}</span></td>
-                    <td class="p-3 text-xs font-medium text-gray-700">${getAccountName(t.accountId)}</td>
-                    <td class="p-3 font-medium text-gray-800">${t.desc}</td>
-                    <td class="p-3 font-semibold ${isIngreso ? 'text-green-600' : 'text-red-600'}">${isIngreso ? '+' : '-'}${t.amount.toFixed(2)} ${t.currency === 'USD' ? '$' : 'Bs.'}</td>
-                    <td class="p-3 text-xs text-gray-500">${equivText}</td>
-                    <td class="p-3 text-center"><button onclick="deleteTransaction(${t.id})" class="text-red-500 hover:text-red-700 font-bold">✕</button></td>
-                `;
-                tbody.appendChild(row);
-            });
-        }
-
-        function renderMonthlyReports() {
-            const tbody = document.getElementById('monthly-history');
-            tbody.innerHTML = '';
-
-            if (monthlyReports.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400">Aún no hay cierres mensuales archivados.</td></tr>`;
-                return;
-            }
-
-            monthlyReports.forEach(m => {
-                const row = document.createElement('tr');
-                const isPositive = m.netoVes >= 0;
-
-                row.innerHTML = `
-                    <td class="p-3 font-bold text-gray-800">${m.period} <br><span class="text-xs font-normal text-gray-400">${m.dateClosed}</span></td>
-                    <td class="p-3 text-green-600 font-semibold">+${m.ingresosVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.</td>
-                    <td class="p-3 text-red-600 font-semibold">-${m.egresosVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.</td>
-                    <td class="p-3 font-bold ${isPositive ? 'text-green-700' : 'text-red-700'}">${isPositive ? '+' : ''}${m.netoVes.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Bs.</td>
-                    <td class="p-3 text-center">
-                        <div class="flex items-center justify-center gap-2">
-                            <button onclick="viewReportDetails(${m.id})" class="bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-bold px-2.5 py-1 rounded-lg border border-blue-200 transition-colors">Ver Movimientos 👁️</button>
-                            <button onclick="deleteMonthlyReport(${m.id})" title="Eliminar Cierre" class="text-red-500 hover:text-red-700 font-bold">✕</button>
-                        </div>
-                    </td>
-                `;
-                tbody.appendChild(row);
-            });
-        }
-
-        checkAndAutoCloseMonth();
-        saveAndRender();
+        renderSales();
     </script>
 </body>
 </html>
